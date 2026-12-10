@@ -58,6 +58,14 @@ class HttpBasic implements ClientAssertionTypeInterface
             throw new LogicException('the clientData array must have "client_id" set');
         }
 
+        // A boolean (e.g. from a JSON request body) loosely equals any non-empty string,
+        // so it must never be accepted as a client identifier or a client secret.
+        if (is_bool($clientData['client_id'])) {
+            $response->setError(400, 'invalid_client', 'The client credentials are invalid');
+
+            return false;
+        }
+
         if (!isset($clientData['client_secret']) || $clientData['client_secret'] == '') {
             if (!$this->config['allow_public_clients']) {
                 $response->setError(400, 'invalid_client', 'client credentials are required');
@@ -70,7 +78,7 @@ class HttpBasic implements ClientAssertionTypeInterface
 
                 return false;
             }
-        } elseif ($this->storage->checkClientCredentials($clientData['client_id'], $clientData['client_secret']) === false) {
+        } elseif (is_bool($clientData['client_secret']) || $this->storage->checkClientCredentials($clientData['client_id'], $clientData['client_secret']) === false) {
             $response->setError(400, 'invalid_client', 'The client credentials are invalid');
 
             return false;
