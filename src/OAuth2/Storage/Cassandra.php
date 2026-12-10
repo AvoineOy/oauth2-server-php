@@ -297,8 +297,12 @@ class Cassandra implements AuthorizationCodeInterface,
             return false;
         }
 
-        return isset($client['client_secret'])
-            && $client['client_secret'] == $client_secret;
+        // only a string secret may authenticate, compared without type juggling
+        if (!isset($client['client_secret']) || !is_scalar($client['client_secret']) || !is_string($client_secret)) {
+            return false;
+        }
+
+        return hash_equals((string) $client['client_secret'], $client_secret);
     }
 
     /**
