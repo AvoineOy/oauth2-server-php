@@ -84,7 +84,18 @@ class DynamoDB implements
             "Key" => array('client_id'   => array('S' => $client_id))
         ));
 
-        return  $result->count()==1 && $result["Item"]["client_secret"]["S"] == $client_secret;
+        if ($result->count() != 1) {
+            return false;
+        }
+
+        if (!isset($result["Item"]["client_secret"]["S"]) || $result["Item"]["client_secret"]["S"] === '') {
+            // no stored secret (public client): only an absent or empty secret matches
+            return $client_secret === null || $client_secret === '';
+        }
+
+        $stored_secret = $result["Item"]["client_secret"]["S"];
+
+        return is_string($stored_secret) && is_string($client_secret) && hash_equals($stored_secret, $client_secret);
     }
 
     public function isPublicClient($client_id)
